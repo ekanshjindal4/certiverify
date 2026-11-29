@@ -26,6 +26,15 @@ type Certificate = {
   status: "valid" | "revoked";
 };
 
+function getLocalDate() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 // Generate QR Code
 async function generateCertificateQR(certificateId: string) {
   const verificationUrl =
@@ -264,7 +273,7 @@ export default function CertificatesClient() {
   }
 
   useEffect(() => {
-    setIssueDate(new Date().toISOString().slice(0, 10));
+    setIssueDate(getLocalDate);
     loadCertificates();
   }, []);
 
