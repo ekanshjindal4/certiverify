@@ -271,8 +271,7 @@ export default function Home() {
           </h2>
 
           <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-300">
-            Enter the unique Certificate ID to check its authenticity.
-            Database verification will be activated in our next development step.
+            Enter a certificate ID or scan its QR code to verify its authenticity instantly.
           </p>
 
           <form
