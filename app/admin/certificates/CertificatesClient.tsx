@@ -1,6 +1,7 @@
 
 "use client";
 
+
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import QRCode from "qrcode";
@@ -13,6 +14,7 @@ import {
   X,
   RefreshCw,
   Download,
+  Trash2,
 } from "lucide-react";
 
 type Certificate = {
@@ -242,7 +244,7 @@ export default function CertificatesClient() {
   const [recipient, setRecipient] = useState("");
   const [course, setCourse] = useState("");
   const [issueDate, setIssueDate] = useState("");
-
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   // Load Certificates
   async function loadCertificates() {
     setLoading(true);
@@ -321,7 +323,31 @@ export default function CertificatesClient() {
       await loadCertificates();
     }
   }
+// Permanently Delete Certificate
+async function deleteCertificate(certificate: Certificate) {
+  const confirmed = window.confirm(
+    `Are you sure you want to permanently delete certificate ${certificate.certificate_id}?\n\nThis action cannot be undone.`
+  );
 
+  if (!confirmed) return;
+
+  setDeletingId(certificate.id);
+  setMessage("");
+
+  const { error } = await supabase
+    .from("certificates")
+    .delete()
+    .eq("id", certificate.id);
+
+  if (error) {
+    setMessage(`Delete failed: ${error.message}`);
+  } else {
+    setMessage("Certificate deleted successfully.");
+    await loadCertificates();
+  }
+
+  setDeletingId(null);
+}
   // Search
   const filtered = certificates.filter((item) =>
     [
@@ -579,17 +605,29 @@ export default function CertificatesClient() {
                         </button>
                       </td>
 
-                      {/* Revoke / Restore */}
-                      <td className="p-4">
-                        <button
-                          onClick={() => toggleStatus(certificate)}
-                          className="font-bold text-blue-600 hover:underline"
-                        >
-                          {certificate.status === "valid"
-                            ? "Revoke"
-                            : "Restore"}
-                        </button>
-                      </td>
+                      
+{/* Revoke / Restore + Delete */}
+<td className="p-4">
+  <div className="flex items-center gap-3">
+    <button
+      onClick={() => toggleStatus(certificate)}
+      className="font-bold text-blue-600 hover:underline"
+    >
+      {certificate.status === "valid" ? "Revoke" : "Restore"}
+    </button>
+
+    <button
+      onClick={() => deleteCertificate(certificate)}
+      disabled={deletingId === certificate.id}
+      title="Permanently delete certificate"
+      className="flex items-center gap-1 font-bold text-red-600 hover:text-red-800 disabled:opacity-50"
+    >
+      <Trash2 size={16} />
+      {deletingId === certificate.id ? "Deleting..." : "Delete"}
+    </button>
+  </div>
+</td>
+
                     </tr>
                   ))}
                 </tbody>
