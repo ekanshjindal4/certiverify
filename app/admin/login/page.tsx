@@ -179,12 +179,6 @@ export default function AdminLogin() {
             </button>
           </form>
 
-          <div className="mt-8 rounded-xl bg-blue-50 p-4">
-            <p className="text-xs leading-6 text-blue-700">
-              <ShieldCheck size={16} className="mr-2 inline" />
-              Sign-in is handled through Supabase Authentication.
-            </p>
-          </div>
 
           <p className="mt-8 text-center text-xs text-slate-400">
             CertiVerify · Digital Certificate Management
