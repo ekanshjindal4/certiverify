@@ -118,7 +118,7 @@ export default function AdminLogin() {
           <form onSubmit={handleLogin} className="space-y-6">
             <div>
               <label className="mb-2 block text-sm font-bold text-slate-700">
-                Admin Email
+               Email
               </label>
 
               <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 transition focus-within:border-blue-500">
