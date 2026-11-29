@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CertiVerify – Digital Certificate Verification Platform
+
+CertiVerify is a secure digital certificate management and verification platform built with Next.js and Supabase. It allows administrators to issue, manage, and verify certificates through unique certificate IDs and QR codes.
+
+## Features
+
+- **Admin Authentication** – Secure admin login and protected dashboard.
+- **Dashboard** – View certificate-related statistics.
+- **Certificate Management** – Create, search, update, and manage certificates.
+- **QR Code Generation** – Generate QR codes for individual certificates.
+- **PDF Download** – Download certificates as PDF files.
+- **Instant Verification** – Verify certificate authenticity using a unique certificate ID or QR code.
+- **Certificate Status** – Check whether a certificate is valid or revoked.
+- **Admin Settings** – Manage admin profile and change password.
+- **Database Security** – Supabase authentication and Row Level Security (RLS).
+
+## Tech Stack
+
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- Supabase
+- Lucide React
+- QRCode
+- jsPDF
 
 ## Getting Started
 
-First, run the development server:
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/ekanshjindal4/certiverify.git
+```
+
+### 2. Navigate to the project folder
+
+```bash
+cd certiverify
+```
+
+### 3. Install dependencies
+
+```bash
+npm install
+```
+
+### 4. Configure environment variables
+
+Create a `.env.local` file in the root directory:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+```
+
+Add your own Supabase project values. Never commit `.env.local` to GitHub.
+
+### 5. Run the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Live Demo
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+[https://certiverifyy.vercel.app/](https://certiverifyy.vercel.app/)
 
-## Learn More
+## Author
 
-To learn more about Next.js, take a look at the following resources:
+**Ekansh Jindal**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+GitHub: [ekanshjindal4](https://github.com/ekanshjindal4)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+*Cert
