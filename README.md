@@ -76,4 +76,4 @@ GitHub: [ekanshjindal4](https://github.com/ekanshjindal4)
 
 ---
 
-*Cert
+CertiVerify – Trust what you can verify.
