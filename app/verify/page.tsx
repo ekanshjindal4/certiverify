@@ -9,6 +9,7 @@ import {
   CheckCircle,
   XCircle,
   Award,
+  Upload,
 } from "lucide-react";
 
 type Certificate = {
@@ -25,6 +26,9 @@ export default function VerifyPage() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
+
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfMessage, setPdfMessage] = useState("");
 
   async function verifyCertificate(id?: string) {
     const idToVerify = (id ?? certificateId).trim();
@@ -52,6 +56,94 @@ export default function VerifyPage() {
 
     if (data && data.length > 0) {
       setCertificate(data[0] as Certificate);
+    }
+  }
+
+  async function handlePdfUpload(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setPdfMessage("");
+    setCertificate(null);
+    setSearched(false);
+    setError("");
+
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
+      setPdfMessage("Please select a PDF file.");
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setPdfMessage("PDF size must be less than 10 MB.");
+      return;
+    }
+
+    try {
+      setPdfLoading(true);
+
+      const pdfjsLib = await import(
+        "pdfjs-dist/legacy/build/pdf.mjs"
+      );
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+        "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+        import.meta.url
+      ).toString();
+
+      const buffer = await file.arrayBuffer();
+
+      const pdf = await pdfjsLib.getDocument({
+        data: new Uint8Array(buffer),
+      }).promise;
+
+      let extractedText = "";
+
+      for (
+        let pageNumber = 1;
+        pageNumber <= pdf.numPages;
+        pageNumber++
+      ) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+
+        extractedText +=
+          content.items
+            .map((item) => ("str" in item ? item.str : ""))
+            .join(" ") + " ";
+      }
+
+      const normalizedText = extractedText.replace(/\s+/g, " ");
+
+const idMatch = normalizedText.match(
+  /(?:Certificate\s*ID|Certificate\s*No\.?|Certificate\s*Number)\s*[:#-]?\s*([A-Z0-9]+(?:-[A-Z0-9]+)*)/i
+);
+if (idMatch?.[1]) {
+  const extractedId = idMatch[1].trim();
+
+  setCertificateId(extractedId);
+  setPdfMessage("Certificate ID found! Verifying...");
+
+  await verifyCertificate(extractedId);
+} else {
+  setPdfMessage(
+    "Certificate ID label not found. Please enter the ID manually."
+  );
+}
+
+      
+    } catch (err) {
+      console.error(err);
+      setPdfMessage(
+        "Could not read this PDF. Please try another PDF."
+      );
+    } finally {
+      setPdfLoading(false);
+      e.target.value = "";
     }
   }
 
@@ -98,7 +190,10 @@ export default function VerifyPage() {
               <input
                 type="text"
                 value={certificateId}
-                onChange={(e) => setCertificateId(e.target.value)}
+                onChange={(e) => {
+                  setCertificateId(e.target.value);
+                  setPdfMessage("");
+                }}
                 placeholder="Example: CV-2026-ABC123"
                 className="min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 required
@@ -106,7 +201,7 @@ export default function VerifyPage() {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || pdfLoading}
                 className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-60"
               >
                 <Search size={18} />
@@ -114,6 +209,53 @@ export default function VerifyPage() {
               </button>
             </div>
           </form>
+
+          <div className="mt-6 border-t border-slate-200 pt-6">
+            <div className="text-center">
+              <p className="text-sm font-bold text-slate-700">
+                Or upload your certificate PDF
+              </p>
+
+              <p className="mt-1 text-xs text-slate-500">
+                Upload a text-based PDF to automatically find its Certificate ID.
+              </p>
+            </div>
+
+            <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/50 px-5 py-7 text-center transition hover:border-blue-400 hover:bg-blue-50">
+              {pdfLoading ? (
+                <Search
+                  className="animate-pulse text-blue-600"
+                  size={30}
+                />
+              ) : (
+                <Upload className="text-blue-600" size={30} />
+              )}
+
+              <span className="mt-3 text-sm font-bold text-slate-800">
+                {pdfLoading
+                  ? "Reading PDF..."
+                  : "Choose PDF Certificate"}
+              </span>
+
+              <span className="mt-1 text-xs text-slate-500">
+                PDF only · Maximum 10 MB
+              </span>
+
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={handlePdfUpload}
+                disabled={pdfLoading}
+                className="hidden"
+              />
+            </label>
+
+            {pdfMessage && (
+              <p className="mt-3 text-center text-sm font-medium text-blue-700">
+                {pdfMessage}
+              </p>
+            )}
+          </div>
         </div>
 
         {loading && (
@@ -139,6 +281,7 @@ export default function VerifyPage() {
                         ? "Certificate Verified"
                         : "Certificate Revoked"}
                     </h2>
+
                     <p className="text-sm text-slate-500">
                       {certificate.status === "valid"
                         ? "This certificate is currently valid."
@@ -162,18 +305,21 @@ export default function VerifyPage() {
                         {certificate.certificate_id}
                       </p>
                     </div>
+
                     <div>
                       <p className="text-slate-500">Recipient Name</p>
                       <p className="mt-1 font-bold text-slate-900">
                         {certificate.recipient_name}
                       </p>
                     </div>
+
                     <div>
                       <p className="text-slate-500">Course Name</p>
                       <p className="mt-1 font-bold text-slate-900">
                         {certificate.course_name}
                       </p>
                     </div>
+
                     <div>
                       <p className="text-slate-500">Issue Date</p>
                       <p className="mt-1 font-bold text-slate-900">
@@ -186,9 +332,13 @@ export default function VerifyPage() {
             ) : (
               <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
                 <XCircle className="mx-auto text-red-600" size={35} />
+
                 <h3 className="mt-3 font-bold text-red-800">
-                  {error ? "Verification Error" : "Certificate Not Found"}
+                  {error
+                    ? "Verification Error"
+                    : "Certificate Not Found"}
                 </h3>
+
                 <p className="mt-2 text-sm text-red-700">
                   {error ||
                     "No certificate was found with this ID. Please check the ID."}

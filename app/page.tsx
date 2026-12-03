@@ -18,27 +18,116 @@ import {
   BadgeCheck,
   Globe,
   Zap,
-  Building2,  
+  Building2,
   Shield,
+  Plus,
 } from "lucide-react";
 
 export default function Home() {
   const [certificateId, setCertificateId] = useState("");
   const [message, setMessage] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
 
   function handleVerify(e: React.FormEvent<HTMLFormElement>) {
-  e.preventDefault();
+    e.preventDefault();
 
-  if (!certificateId.trim()) {
-    setMessage("Please enter a Certificate ID.");
-    return;
+    if (!certificateId.trim()) {
+      setMessage("Please enter a Certificate ID.");
+      return;
+    }
+
+    window.location.href = `/verify?id=${encodeURIComponent(
+      certificateId.trim()
+    )}`;
   }
 
-  window.location.href = `/verify?id=${encodeURIComponent(
-    certificateId.trim()
-  )}`;
-}
+  async function handlePdfUpload(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setMessage("");
+
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
+      setMessage("Please select a PDF file.");
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setMessage("PDF size must be less than 10 MB.");
+      return;
+    }
+
+    try {
+      setPdfLoading(true);
+      setMessage("Reading your certificate PDF...");
+
+      const pdfjsLib = await import(
+        "pdfjs-dist/legacy/build/pdf.mjs"
+      );
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+        "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+        import.meta.url
+      ).toString();
+
+      const buffer = await file.arrayBuffer();
+
+      const pdf = await pdfjsLib.getDocument({
+        data: new Uint8Array(buffer),
+      }).promise;
+
+      let extractedText = "";
+
+      for (
+        let pageNumber = 1;
+        pageNumber <= pdf.numPages;
+        pageNumber++
+      ) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+
+        extractedText +=
+          content.items
+            .map((item) => ("str" in item ? item.str : ""))
+            .join(" ") + " ";
+      }
+
+      const normalizedText = extractedText.replace(/\s+/g, " ");
+
+      const idMatch = normalizedText.match(
+        /(?:Certificate\s*ID|Certificate\s*No\.?|Certificate\s*Number)\s*[:#-]?\s*([A-Z0-9]+(?:-[A-Z0-9]+)*)/i
+      );
+
+      if (idMatch?.[1]) {
+        const extractedId = idMatch[1].trim();
+
+        setCertificateId(extractedId);
+        setMessage("Certificate ID found! Redirecting to verification...");
+
+        window.location.href = `/verify?id=${encodeURIComponent(
+          extractedId
+        )}`;
+      } else {
+        setMessage(
+          "Certificate ID label not found. Please enter the ID manually."
+        );
+      }
+    } catch (error) {
+      console.error("PDF reading error:", error);
+      setMessage(
+        "Could not read this PDF. Please try another PDF."
+      );
+    } finally {
+      setPdfLoading(false);
+      e.target.value = "";
+    }
+  }
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#f7f9ff] text-[#15213b]">
@@ -69,21 +158,21 @@ export default function Home() {
             <a href="#about" className="transition hover:text-blue-600">About</a>
           </nav>
 
-         <div className="hidden items-center gap-3 md:flex">
-  <a
-    href="/admin/login"
-    className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-600"
-  >
-    Admin Login
-  </a>
+          <div className="hidden items-center gap-3 md:flex">
+            <a
+              href="/admin/login"
+              className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-600"
+            >
+              Admin Login
+            </a>
 
-  <a
-    href="#verify"
-    className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700"
-  >
-    Verify Certificate <ArrowRight size={15} className="ml-2 inline" />
-  </a>
-</div>
+            <a
+              href="#verify"
+              className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700"
+            >
+              Verify Certificate <ArrowRight size={15} className="ml-2 inline" />
+            </a>
+          </div>
 
           <button
             onClick={() => setMenuOpen(!menuOpen)}
@@ -105,12 +194,12 @@ export default function Home() {
                 Verify Certificate
               </a>
               <a
-  href="/admin/login"
-  onClick={() => setMenuOpen(false)}
-  className="text-blue-600"
->
-  Admin Login
-</a>
+                href="/admin/login"
+                onClick={() => setMenuOpen(false)}
+                className="text-blue-600"
+              >
+                Admin Login
+              </a>
             </div>
           </div>
         )}
@@ -271,26 +360,64 @@ export default function Home() {
           </h2>
 
           <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-300">
-            Enter a certificate ID or scan its QR code to verify its authenticity instantly.
+            Enter a certificate ID or upload your certificate PDF to verify its authenticity instantly.
           </p>
 
+          {/* ID VERIFICATION */}
           <form
             onSubmit={handleVerify}
             className="mx-auto mt-9 flex max-w-2xl flex-col gap-3 rounded-2xl bg-white p-3 shadow-2xl sm:flex-row"
           >
-            <div className="flex flex-1 items-center gap-3 px-3">
-              <Search className="shrink-0 text-slate-400" size={21} />
+            
+<div className="flex flex-1 items-center gap-3 px-3">
+  <Search className="shrink-0 text-slate-400" size={21} />
 
-              <input
-                value={certificateId}
-                onChange={(e) => {
-                  setCertificateId(e.target.value);
-                  setMessage("");
-                }}
-                placeholder="Enter Certificate ID..."
-                className="w-full py-3 text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400"
-              />
-            </div>
+  <input
+    value={certificateId}
+    onChange={(e) => {
+      setCertificateId(e.target.value);
+      setMessage("");
+    }}
+    placeholder="Enter Certificate ID..."
+    className="w-full py-3 text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400"
+  />
+
+  <label
+  htmlFor="pdf-upload"
+  title="Upload certificate PDF"
+  aria-label="Upload certificate PDF"
+  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition ${
+    pdfLoading
+      ? "cursor-not-allowed opacity-50"
+      : "cursor-pointer hover:bg-blue-100 hover:text-blue-600"
+  }`}
+>
+  {pdfLoading ? (
+    <Search size={23} className="animate-pulse" />
+  ) : (
+    <Plus size={27} />
+  )}
+</label>
+
+<input
+  id="pdf-upload"
+  type="file"
+  accept=".pdf,application/pdf"
+  onChange={handlePdfUpload}
+  disabled={pdfLoading}
+  className="hidden"
+/>
+
+  <input
+    id="pdf-upload"
+    type="file"
+    accept=".pdf,application/pdf"
+    onChange={handlePdfUpload}
+    disabled={pdfLoading}
+    className="hidden"
+  />
+</div>
+
 
             <button
               type="submit"
@@ -300,6 +427,7 @@ export default function Home() {
             </button>
           </form>
 
+         
           {message && (
             <p role="status" className="mt-4 text-sm text-blue-200">
               {message}
@@ -390,8 +518,6 @@ export default function Home() {
                   <p className="mt-4 text-sm leading-7 text-slate-500">
                     {feature.description}
                   </p>
-
-                 
                 </div>
               );
             })}
